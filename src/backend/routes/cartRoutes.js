@@ -1,0 +1,16 @@
+import express from 'express';
+const router = express.Router();
+import {
+  addToCart,
+  getCart,
+  updateCartItem,
+  removeFromCart,
+  clearCart
+} from '../controllers/cartController.js';
+import {
+  protect
+} from '../middleware/authMiddleware.js';
+// All routes are protected
+router.route('/').get(protect, getCart).post(protect, addToCart).delete(protect, clearCart);
+router.route('/:id').put(protect, updateCartItem).delete(protect, removeFromCart);
+export default router;

@@ -1,0 +1,175 @@
+/* PLEASE NOTE: THESE TAILWIND IMPORTS SHOULD NEVER BE DELETED */
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Cinzel:wght@400;500;600;700&display=swap');
+/* DO NOT DELETE THESE TAILWIND IMPORTS, OTHERWISE THE STYLING WILL NOT RENDER AT ALL */
+
+/* Global styles */
+body {
+  background: linear-gradient(135deg, #2C1810 0%, #1A1A1A 50%, #2C1810 100%);
+  color: #F8F4E3; /* Luxury cream text */
+  margin: 0;
+  padding: 0;
+  font-family: 'Poppins', sans-serif;
+  overflow-x: hidden;
+}
+
+/* Ensure all pages have luxury background */
+#root {
+  background: linear-gradient(135deg, #2C1810 0%, #1A1A1A 50%, #2C1810 100%);
+  min-height: 100vh;
+  position: relative;
+}
+
+#root::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 20% 80%, rgba(212, 175, 55, 0.1) 0%, transparent 50%),
+              radial-gradient(circle at 80% 20%, rgba(212, 175, 55, 0.1) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Override any default white backgrounds */
+* {
+  box-sizing: border-box;
+}
+
+/* Luxury scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #2A2A2A;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #D4AF37, #B8860B);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #F5E6A3, #D4AF37);
+}
+
+/* Ensure product cards and components have luxury backgrounds */
+.product-card, .card, .bg-white {
+  background: linear-gradient(135deg, #2A2A2A 0%, #1A1A1A 100%) !important;
+  border: 2px solid #D4AF37 !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.product-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.1), transparent);
+  transition: left 0.5s;
+}
+
+.product-card:hover::before {
+  left: 100%;
+}
+
+/* Ensure text is visible on dark backgrounds */
+.text-gray-200, .text-gray-300, .text-gray-400 {
+  color: #F8F4E3 !important;
+}
+
+/* Luxury headings */
+h1, h2, h3, h4, h5, h6 {
+  color: #D4AF37 !important;
+  font-family: 'Playfair Display', serif !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+
+h1::after, h2::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(90deg, #D4AF37, #F5E6A3, #D4AF37);
+}
+
+/* Luxury buttons */
+button, .btn {
+  background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%) !important;
+  color: #1A1A1A !important;
+  border: 2px solid #D4AF37 !important;
+  font-family: 'Cinzel', serif !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+button::before, .btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+button:hover, .btn:hover {
+  background: linear-gradient(135deg, #B8860B 0%, #D4AF37 100%) !important;
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.3) !important;
+  transform: translateY(-2px);
+}
+
+button:hover::before, .btn:hover::before {
+  left: 100%;
+}
+
+/* Luxury input fields */
+input, textarea, select {
+  background: linear-gradient(135deg, #2A2A2A 0%, #1A1A1A 100%) !important;
+  border: 2px solid #D4AF37 !important;
+  color: #F8F4E3 !important;
+  transition: all 0.3s ease;
+}
+
+input:focus, textarea:focus, select:focus {
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.3) !important;
+  border-color: #F5E6A3 !important;
+}
+
+/* Luxury animations */
+@keyframes luxuryGlow {
+  0%, 100% { box-shadow: 0 0 20px rgba(212, 175, 55, 0.3); }
+  50% { box-shadow: 0 0 30px rgba(212, 175, 55, 0.6); }
+}
+
+.luxury-glow {
+  animation: luxuryGlow 2s ease-in-out infinite;
+}
+
+/* Premium hover effects */
+.hover-luxury {
+  transition: all 0.3s ease;
+}
+
+.hover-luxury:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+}
