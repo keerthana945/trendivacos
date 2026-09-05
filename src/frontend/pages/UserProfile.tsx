@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserIcon, ShoppingBagIcon, CalendarIcon, MapPinIcon, CreditCardIcon, LogOutIcon, ShieldIcon } from 'lucide-react';
+import { apiUrl } from '../../utils/api';
 
 interface Booking {
   _id: string;
@@ -37,7 +38,7 @@ const UserProfile = () => {
   const fetchBookings = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/bookings', {
+      const response = await fetch(apiUrl('/api/bookings'), {
         headers: {
           'Authorization': `Bearer ${token}`,
         },

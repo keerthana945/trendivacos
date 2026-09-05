@@ -4,6 +4,7 @@ import 'react-calendar/dist/Calendar.css';
 import { useAuth } from '../context/AuthContext';
 import { CheckIcon, ClockIcon, CalendarIcon, XCircleIcon } from 'lucide-react';
 import { validateName, validateEmail, validatePhone, validateGmail } from '../../utils/validation';
+import { apiUrl } from '../../utils/api';
 type ValuePiece = Date | null;
 type Value = ValuePiece | [ValuePiece, ValuePiece];
 
@@ -210,7 +211,7 @@ const ParlourBooking = () => {
         return;
       }
 
-      const response = await fetch('http://localhost:5000/api/bookings', {
+      const response = await fetch(apiUrl('/api/bookings'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

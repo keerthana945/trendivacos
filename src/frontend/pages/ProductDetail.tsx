@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ShoppingCartIcon, HeartIcon, StarIcon, ArrowLeftIcon } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
+import { apiUrl } from '../../utils/api';
 
 interface Product {
   _id: string;
@@ -38,7 +39,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId }) => {
     const fetchProduct = async () => {
       try {
         console.log('Fetching product with ID:', productIdToUse);
-        const response = await fetch(`http://localhost:5000/api/products/${productIdToUse}`);
+        const response = await fetch(apiUrl(`/api/products/${productIdToUse}`));
         console.log('Response status:', response.status);
         if (response.ok) {
           const data = await response.json();

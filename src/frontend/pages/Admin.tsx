@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Navigate } from 'react-router-dom';
+import { apiUrl } from '../../utils/api';
 import {
   TrashIcon,
   PlusIcon,
@@ -100,7 +101,7 @@ const Admin: React.FC = () => {
   const fetchProducts = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('/api/products', {
+      const response = await fetch(apiUrl('/api/products'), {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -119,7 +120,7 @@ const Admin: React.FC = () => {
   const fetchUsers = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('/api/users', {
+      const response = await fetch(apiUrl('/api/users'), {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -138,7 +139,7 @@ const Admin: React.FC = () => {
   const fetchOrders = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('/api/orders', {
+      const response = await fetch(apiUrl('/api/orders'), {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -157,7 +158,7 @@ const Admin: React.FC = () => {
   const fetchBookings = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('/api/bookings/all', {
+      const response = await fetch(apiUrl('/api/bookings/all'), {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -184,7 +185,7 @@ const Admin: React.FC = () => {
         images: newProduct.images.split(',').map(img => img.trim())
       };
 
-      const response = await fetch('/api/products', {
+      const response = await fetch(apiUrl('/api/products'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -220,7 +221,7 @@ const Admin: React.FC = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`/api/products/${productId}`, {
+      const response = await fetch(apiUrl(`/api/products/${productId}`), {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -241,7 +242,7 @@ const Admin: React.FC = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`/api/users/${userId}`, {
+      const response = await fetch(apiUrl(`/api/users/${userId}`), {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -260,7 +261,7 @@ const Admin: React.FC = () => {
   const handleUpdateOrderStatus = async (orderId: string, status: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`/api/orders/${orderId}`, {
+      const response = await fetch(apiUrl(`/api/orders/${orderId}`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -283,7 +284,7 @@ const Admin: React.FC = () => {
   const handleUpdateBookingStatus = async (bookingId: string, status: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`/api/bookings/${bookingId}/status`, {
+      const response = await fetch(apiUrl(`/api/bookings/${bookingId}/status`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const connectDB = async () => {
   try {
-    await mongoose.connect("mongodb://localhost:27017/trendiva", {
+    await mongoose.connect(process.env.MONGODB_URI || "mongodb://localhost:27017/trendiva", {
       useNewUrlParser: true,
       useUnifiedTopology: true,
     });

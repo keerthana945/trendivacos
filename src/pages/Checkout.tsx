@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../frontend/context/AuthContext';
 import { CheckIcon } from 'lucide-react';
 import { validateGmail, validateName, validatePhone, validateAddress, validateCity, validateState, validateZipCode, validateCardNumber, validateExpiryDate, validateCVV, validateForm, hasFormErrors } from '../utils/validation';
+import { apiUrl } from '../utils/api';
 
 const Checkout = () => {
   const {
@@ -221,7 +222,7 @@ const Checkout = () => {
         totalPrice: total
       };
 
-      const response = await fetch('/api/orders', {
+      const response = await fetch(apiUrl('/api/orders'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

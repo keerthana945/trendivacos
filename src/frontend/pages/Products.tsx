@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import ProductDetail from './ProductDetail';
 import { SearchIcon, FilterIcon, XIcon, X } from 'lucide-react';
+import { apiUrl } from '../../utils/api';
 
 interface Product {
   id: string;
@@ -33,7 +34,7 @@ const Products = () => {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/products');
+        const response = await fetch(apiUrl('/api/products'));
         const data = await response.json();
         const formattedProducts: Product[] = data.products.map((p: any) => ({
           id: p._id,

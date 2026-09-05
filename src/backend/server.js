@@ -1,4 +1,5 @@
 // server.js
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import connectDB from "./config/db.js";
@@ -20,7 +21,8 @@ const PORT = process.env.PORT || 5000;
 // =========================
 // Middleware
 // =========================
-app.use(cors());
+const allowedOrigins = (process.env.CORS_ORIGIN || "").split(",").filter(Boolean);
+app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : true }));
 app.use(express.json()); // Parse JSON
 
 // =========================

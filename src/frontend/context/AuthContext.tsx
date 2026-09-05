@@ -1,4 +1,5 @@
 import React, { useEffect, useState, createContext, useContext, ReactNode } from 'react';
+import { apiUrl } from '../../utils/api';
 interface User {
   id: string;
   name: string;
@@ -43,7 +44,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/users/login', {
+      const response = await fetch(apiUrl('/api/users/login'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -82,7 +83,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/users/register', {
+      const response = await fetch(apiUrl('/api/users/register'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

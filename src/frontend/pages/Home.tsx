@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRightIcon, StarIcon, CrownIcon } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { apiUrl } from '../../utils/api';
 
 const Home = () => {
   const { addToCart } = useCart();
@@ -13,7 +14,7 @@ const Home = () => {
   React.useEffect(() => {
     const fetchFeaturedProducts = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/products?limit=4&featured=true');
+        const response = await fetch(apiUrl('/api/products?limit=4&featured=true'));
         const data = await response.json();
         if (data.products && data.products.length > 0) {
           const formattedProducts = data.products.map((p: any) => ({
