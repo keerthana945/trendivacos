@@ -64,11 +64,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         localStorage.setItem('user', JSON.stringify(userData));
         localStorage.setItem('token', data.token);
       } else {
-        setError(data.message || 'Login failed');
+        const message = data.message || 'Login failed';
+        setError(message);
+        throw new Error(message);
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      if (err instanceof TypeError) {
+        setError('Network error. Please try again.');
+      }
       console.error('Login error:', err);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -98,11 +103,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         localStorage.setItem('user', JSON.stringify(userData));
         localStorage.setItem('token', data.token);
       } else {
-        setError(data.message || 'Registration failed');
+        const message = data.message || 'Registration failed';
+        setError(message);
+        throw new Error(message);
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      if (err instanceof TypeError) {
+        setError('Network error. Please try again.');
+      }
       console.error('Registration error:', err);
+      throw err;
     } finally {
       setLoading(false);
     }

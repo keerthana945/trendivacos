@@ -1,8 +1,11 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
-    './src/**/*.{js,jsx,ts,tsx}', // All your JS/React/TS files
-    './public/index.html',         // Your HTML files
+    './index.html',
+    './src/index.tsx',
+    './src/{components,context,pages,utils}/**/*.{js,jsx,ts,tsx}',
+    './src/frontend/{components,context,pages}/**/*.{js,jsx,ts,tsx}',
+    './src/frontend/{App,AppRouter,index}.{js,jsx,ts,tsx}',
   ],
   theme: {
     extend: {
