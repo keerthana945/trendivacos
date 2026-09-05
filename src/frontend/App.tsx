@@ -29,7 +29,7 @@ export function App() {
     <AuthProvider>
       <CartProvider>
         <WishlistProvider>
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
             <div className="flex flex-col min-h-screen">
               <Navbar />
               <main className="flex-grow">
