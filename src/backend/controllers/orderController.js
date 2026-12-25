@@ -7,41 +7,47 @@ import mongoose from 'mongoose';
 // @access  Private
 const createOrder = async (req, res) => {
   try {
-    const {
-      orderItems,
-      shippingAddress,
-      paymentMethod,
-      itemsPrice,
-      taxPrice,
-      shippingPrice,
-      totalPrice,
-    } = req.body;
-
-    if (orderItems && orderItems.length === 0) {
-      res.status(400).json({ message: 'No order items' });
-      return;
+    const { orderItems, shippingAddress, paymentMethod } = req.body;
+    if (!req.user) return res.status(401).json({ message: 'Please sign in again.' });
+    if (!Array.isArray(orderItems) || orderItems.length === 0) {
+      return res.status(400).json({ message: 'Your cart is empty.' });
+    }
+    if (!shippingAddress || !['name', 'line1', 'city', 'state', 'zip', 'country'].every(key =>
+      typeof shippingAddress[key] === 'string' && shippingAddress[key].trim())) {
+      return res.status(400).json({ message: 'Please complete your shipping address.' });
+    }
+    if (paymentMethod !== 'Cash on Delivery') {
+      return res.status(400).json({ message: 'Only cash on delivery is available. Refresh checkout to continue.' });
     }
 
-    // Process orderItems to ensure product references are valid ObjectIds
-    const processedOrderItems = await Promise.all(orderItems.map(async (item) => {
-      let productId = item.product;
-
-      // If product is not a valid ObjectId, try to find the product by name
-      if (!mongoose.Types.ObjectId.isValid(productId)) {
-        const product = await Product.findOne({ name: { $regex: new RegExp(productId.replace(/-/g, ' '), 'i') } });
-        if (product) {
-          productId = product._id;
-        } else {
-          throw new Error(`Product not found: ${item.product}`);
-        }
+    const processedOrderItems = [];
+    for (const item of orderItems) {
+      if (!item || !Number.isInteger(item.quantity) || item.quantity < 1) {
+        return res.status(400).json({ message: 'Please check the quantities in your cart.' });
       }
+      let product = typeof item.product === 'string' && mongoose.Types.ObjectId.isValid(item.product)
+        ? await Product.findById(item.product) : null;
+      // Support carts saved before database IDs were used.
+      if (!product && typeof item.name === 'string') {
+        product = await Product.findOne({ name: item.name });
+      }
+      if (!product) {
+        return res.status(400).json({ message: 'A product in your cart is no longer available. Remove it and add it again from Products.' });
+      }
+      processedOrderItems.push({
+        product: product._id,
+        name: product.name,
+        image: product.images?.find(image => typeof image === 'string' && image.trim()) || '/assets/images/photo-unavailable.svg',
+        price: product.price,
+        quantity: item.quantity
+      });
+    }
 
-      return {
-        ...item,
-        product: new mongoose.Types.ObjectId(productId)
-      };
-    }));
-
+    const round = value => Math.round(value * 100) / 100;
+    const itemsPrice = round(processedOrderItems.reduce((sum, item) => sum + item.price * item.quantity, 0));
+    const taxPrice = round(itemsPrice * 0.1);
+    const shippingPrice = 5;
+    const totalPrice = round(itemsPrice + taxPrice + shippingPrice);
     const order = new Order({
       user: req.user._id,
       orderItems: processedOrderItems,
@@ -52,11 +58,11 @@ const createOrder = async (req, res) => {
       shippingPrice,
       totalPrice,
     });
-
     const createdOrder = await order.save();
-    res.status(201).json(createdOrder);
+    return res.status(201).json(createdOrder);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Order creation failed:', error.name);
+    return res.status(500).json({ message: 'Could not save your order. Please try again.' });
   }
 };
 

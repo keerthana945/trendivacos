@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../frontend/context/AuthContext';
 import { CheckIcon } from 'lucide-react';
-import { validateGmail, validateName, validatePhone, validateAddress, validateCity, validateState, validateZipCode, validateCardNumber, validateExpiryDate, validateCVV, validateForm, hasFormErrors } from '../utils/validation';
+import { validateGmail, validateName, validatePhone, validateAddress, validateCity, validateState, validateZipCode, validateForm, hasFormErrors } from '../utils/validation';
 import { apiUrl, productImageUrl, productImageError } from '../utils/api';
 
 const Checkout = () => {
@@ -17,6 +17,8 @@ const Checkout = () => {
 
   const [step, setStep] = useState(1);
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [orderError, setOrderError] = useState('');
   const navigate = useNavigate();
   const [shippingInfo, setShippingInfo] = useState({
     firstName: '',
@@ -29,17 +31,8 @@ const Checkout = () => {
     zipCode: '',
     country: 'India'
   });
-  const [paymentInfo, setPaymentInfo] = useState({
-    cardName: '',
-    cardNumber: '',
-    expiryDate: '',
-    cvv: ''
-  });
-
   const [shippingErrors, setShippingErrors] = useState<{[key: string]: string}>({});
-  const [paymentErrors, setPaymentErrors] = useState<{[key: string]: string}>({});
   const [shippingTouched, setShippingTouched] = useState<{[key: string]: boolean}>({});
-  const [paymentTouched, setPaymentTouched] = useState<{[key: string]: boolean}>({});
 
   const handleShippingChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -48,16 +41,6 @@ const Checkout = () => {
     // Clear error when user starts typing
     if (shippingErrors[name]) {
       setShippingErrors(prev => ({ ...prev, [name]: '' }));
-    }
-  };
-
-  const handlePaymentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setPaymentInfo(prev => ({ ...prev, [name]: value }));
-
-    // Clear error when user starts typing
-    if (paymentErrors[name]) {
-      setPaymentErrors(prev => ({ ...prev, [name]: '' }));
     }
   };
 
@@ -100,35 +83,6 @@ const Checkout = () => {
     }
   };
 
-  const handlePaymentFieldBlur = (field: string) => {
-    setPaymentTouched(prev => ({ ...prev, [field]: true }));
-
-    // Validate on blur
-    const value = paymentInfo[field as keyof typeof paymentInfo];
-    let validation;
-
-    switch (field) {
-      case 'cardName':
-        validation = validateName(value);
-        break;
-      case 'cardNumber':
-        validation = validateCardNumber(value);
-        break;
-      case 'expiryDate':
-        validation = validateExpiryDate(value);
-        break;
-      case 'cvv':
-        validation = validateCVV(value);
-        break;
-      default:
-        return;
-    }
-
-    if (!validation.isValid) {
-      setPaymentErrors(prev => ({ ...prev, [field]: validation.message || '' }));
-    }
-  };
-
   const handleSubmitShipping = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -166,43 +120,25 @@ const Checkout = () => {
 
   const handleSubmitPayment = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
-    // Validate all payment fields
-    const errors = validateForm(paymentInfo, {
-      cardName: validateName,
-      cardNumber: validateCardNumber,
-      expiryDate: validateExpiryDate,
-      cvv: validateCVV
-    });
-
-    setPaymentErrors(errors);
-    setPaymentTouched({
-      cardName: true,
-      cardNumber: true,
-      expiryDate: true,
-      cvv: true
-    });
-
-    if (hasFormErrors(errors)) {
-      return;
-    }
-
     setStep(3);
     window.scrollTo(0, 0);
   };
 
   const handlePlaceOrder = async () => {
+    if (placingOrder) return;
+    setOrderError('');
+    const token = localStorage.getItem('token');
+    if (!user || !token) {
+      setOrderError('Please sign out and sign in again before placing an order.');
+      return;
+    }
+    setPlacingOrder(true);
     try {
-      const token = localStorage.getItem('token');
-      if (!user) {
-        alert('Please log in to place an order');
-        return;
-      }
       const orderData = {
         orderItems: cartItems.map(item => ({
-          product: item.name,
+          product: item.id,
           name: item.name,
-          image: item.image,
+          image: productImageUrl(item.image),
           price: item.price,
           quantity: item.quantity
         })),
@@ -213,9 +149,11 @@ const Checkout = () => {
           city: shippingInfo.city,
           state: shippingInfo.state,
           zip: shippingInfo.zipCode,
-          country: shippingInfo.country
+          country: shippingInfo.country,
+          email: shippingInfo.email,
+          phone: shippingInfo.phone
         },
-        paymentMethod: 'Credit Card',
+        paymentMethod: 'Cash on Delivery',
         itemsPrice: subtotal,
         taxPrice: tax,
         shippingPrice: shipping,
@@ -239,10 +177,12 @@ const Checkout = () => {
         }, 5000);
       } else {
         const data = await response.json();
-        alert(data.message || 'Failed to place order');
+        setOrderError(data.message || 'Failed to place order. Please try again.');
       }
     } catch (error) {
-      alert('Network error. Please try again.');
+      setOrderError('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setPlacingOrder(false);
     }
   };
 
@@ -252,7 +192,7 @@ const Checkout = () => {
   const total = subtotal + shipping + tax;
 
   // Check if cart is empty
-  if (cartItems.length === 0) {
+  if (!orderPlaced && cartItems.length === 0) {
     return (
       <div className="bg-luxury-black min-h-screen py-12 text-luxury-cream">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -278,8 +218,7 @@ const Checkout = () => {
               Thank You For Your Order!
             </h2>
             <p className="text-luxury-cream/70 mb-6">
-              Your order has been placed successfully. We've sent you an email
-              with all the details.
+              Your demo order has been placed successfully. No online payment was collected.
             </p>
             <p className="text-luxury-cream/70 mb-8">
               You will be redirected to the homepage in a few seconds...
@@ -500,96 +439,9 @@ const Checkout = () => {
               {step === 2 && (
                 <form onSubmit={handleSubmitPayment} className="p-6">
                   <h2 className="text-xl font-semibold mb-6 text-luxury-cream">Payment Information</h2>
-                  <div className="mb-6">
-                    <div className="flex items-center space-x-4 mb-4">
-                      <div className="flex items-center">
-                        <input id="credit-card" name="paymentMethod" type="radio" checked className="h-4 w-4 text-luxury-gold focus:ring-luxury-gold border-luxury-gold/30" />
-                        <label htmlFor="credit-card" className="ml-2 text-sm font-medium text-luxury-cream">Credit Card</label>
-                      </div>
-                      <div className="flex items-center">
-                        <input id="paypal" name="paymentMethod" type="radio" className="h-4 w-4 text-luxury-gold focus:ring-luxury-gold border-luxury-gold/30" disabled />
-                        <label htmlFor="paypal" className="ml-2 text-sm font-medium text-luxury-silver">PayPal (Coming Soon)</label>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 gap-6">
-                      <div>
-                        <label htmlFor="cardName" className="block text-sm font-medium text-luxury-cream mb-1">Name on Card</label>
-                        <input
-                          type="text"
-                          id="cardName"
-                          name="cardName"
-                          value={paymentInfo.cardName}
-                          onChange={handlePaymentChange}
-                          onBlur={() => handlePaymentFieldBlur('cardName')}
-                          required
-                          className={`w-full px-4 py-2 border rounded-md bg-luxury-black-light text-luxury-cream focus:ring-luxury-gold focus:border-luxury-gold ${
-                            paymentErrors.cardName && paymentTouched.cardName ? 'border-red-500' : 'border-luxury-gold/30'
-                          }`}
-                        />
-                        {paymentErrors.cardName && paymentTouched.cardName && (
-                          <p className="text-red-400 text-sm mt-1">{paymentErrors.cardName}</p>
-                        )}
-                      </div>
-                      <div>
-                        <label htmlFor="cardNumber" className="block text-sm font-medium text-luxury-cream mb-1">Card Number</label>
-                        <input
-                          type="text"
-                          id="cardNumber"
-                          name="cardNumber"
-                          value={paymentInfo.cardNumber}
-                          onChange={handlePaymentChange}
-                          onBlur={() => handlePaymentFieldBlur('cardNumber')}
-                          placeholder="1234 5678 9012 3456"
-                          required
-                          className={`w-full px-4 py-2 border rounded-md bg-luxury-black-light text-luxury-cream focus:ring-luxury-gold focus:border-luxury-gold ${
-                            paymentErrors.cardNumber && paymentTouched.cardNumber ? 'border-red-500' : 'border-luxury-gold/30'
-                          }`}
-                        />
-                        {paymentErrors.cardNumber && paymentTouched.cardNumber && (
-                          <p className="text-red-400 text-sm mt-1">{paymentErrors.cardNumber}</p>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-2 gap-6">
-                        <div>
-                          <label htmlFor="expiryDate" className="block text-sm font-medium text-luxury-cream mb-1">Expiry Date</label>
-                          <input
-                            type="text"
-                            id="expiryDate"
-                            name="expiryDate"
-                            value={paymentInfo.expiryDate}
-                            onChange={handlePaymentChange}
-                            onBlur={() => handlePaymentFieldBlur('expiryDate')}
-                            placeholder="MM/YY"
-                            required
-                            className={`w-full px-4 py-2 border rounded-md bg-luxury-black-light text-luxury-cream focus:ring-luxury-gold focus:border-luxury-gold ${
-                              paymentErrors.expiryDate && paymentTouched.expiryDate ? 'border-red-500' : 'border-luxury-gold/30'
-                            }`}
-                          />
-                          {paymentErrors.expiryDate && paymentTouched.expiryDate && (
-                            <p className="text-red-400 text-sm mt-1">{paymentErrors.expiryDate}</p>
-                          )}
-                        </div>
-                        <div>
-                          <label htmlFor="cvv" className="block text-sm font-medium text-luxury-cream mb-1">CVV</label>
-                          <input
-                            type="text"
-                            id="cvv"
-                            name="cvv"
-                            value={paymentInfo.cvv}
-                            onChange={handlePaymentChange}
-                            onBlur={() => handlePaymentFieldBlur('cvv')}
-                            placeholder="123"
-                            required
-                            className={`w-full px-4 py-2 border rounded-md bg-luxury-black-light text-luxury-cream focus:ring-luxury-gold focus:border-luxury-gold ${
-                              paymentErrors.cvv && paymentTouched.cvv ? 'border-red-500' : 'border-luxury-gold/30'
-                            }`}
-                          />
-                          {paymentErrors.cvv && paymentTouched.cvv && (
-                            <p className="text-red-400 text-sm mt-1">{paymentErrors.cvv}</p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                  <div className="mb-6 bg-luxury-black-light p-4 rounded-md border border-luxury-gold/30">
+                    <p className="font-medium text-luxury-cream">Cash on Delivery</p>
+                    <p className="mt-2 text-luxury-silver">This is a portfolio demo. No online payment or actual delivery will take place.</p>
                   </div>
                   <div className="mt-8 flex justify-between">
                     <button type="button" onClick={() => setStep(1)} className="text-luxury-silver hover:text-luxury-cream">
@@ -625,9 +477,8 @@ const Checkout = () => {
                   <div className="mb-6">
                     <h3 className="text-lg font-medium mb-3 text-luxury-cream">Payment Information</h3>
                     <div className="bg-luxury-black-light p-4 rounded-md border border-luxury-gold/30">
-                      <p className="font-medium text-luxury-cream">{paymentInfo.cardName}</p>
-                      <p className="text-luxury-cream/70">Card ending in {paymentInfo.cardNumber.slice(-4)}</p>
-                      <p className="text-luxury-cream/70">Expires {paymentInfo.expiryDate}</p>
+                      <p className="font-medium text-luxury-cream">Cash on Delivery</p>
+                      <p className="text-luxury-cream/70">Demo order — no online payment.</p>
                     </div>
                     <button type="button" onClick={() => setStep(2)} className="text-luxury-gold text-sm mt-2 hover:text-luxury-gold-light">Edit</button>
                   </div>
@@ -658,9 +509,10 @@ const Checkout = () => {
                     <Link to="/cart" className="text-luxury-gold text-sm mt-2 hover:text-luxury-gold-light inline-block">Edit Cart</Link>
                   </div>
 
+                  {orderError && <p role="alert" className="mt-4 text-red-400">{orderError}</p>}
                   <div className="mt-8 flex justify-between">
                     <button type="button" onClick={() => setStep(2)} className="text-luxury-silver hover:text-luxury-cream">Back to Payment</button>
-                    <button type="button" onClick={handlePlaceOrder} className="bg-luxury-gold text-luxury-black px-6 py-2 rounded-md hover:bg-luxury-gold-light font-luxury">Place Order</button>
+                    <button type="button" onClick={handlePlaceOrder} disabled={placingOrder} className="bg-luxury-gold text-luxury-black px-6 py-2 rounded-md hover:bg-luxury-gold-light font-luxury disabled:opacity-60">{placingOrder ? 'Placing order…' : 'Place Order'}</button>
                   </div>
                 </div>
               )}

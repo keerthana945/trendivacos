@@ -39,7 +39,9 @@ const orderSchema = new mongoose.Schema({
     city: String,
     state: String,
     zip: String,
-    country: String
+    country: String,
+    email: String,
+    phone: String
   },
   paymentMethod: {
     type: String,
