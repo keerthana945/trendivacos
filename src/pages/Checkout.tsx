@@ -272,6 +272,9 @@ const Checkout = () => {
                 <div className="flex justify-between gap-4 border-t border-luxury-gold/30 pt-4 text-lg font-semibold"><dt>Order total</dt><dd>{formatPrice(placedOrder.totalPrice)}</dd></div>
               </dl>
             </section>
+            <Link to="/profile?tab=orders" className="inline-block mr-3 mb-3 border border-luxury-gold text-luxury-gold px-6 py-3 rounded-md font-semibold hover:bg-luxury-gold/10">
+              View My Orders
+            </Link>
             <Link to="/products" className="inline-block bg-luxury-gold text-luxury-black px-6 py-3 rounded-md hover:bg-luxury-gold-light font-semibold transition-all duration-300 hover:scale-105">
               Continue Shopping
             </Link>

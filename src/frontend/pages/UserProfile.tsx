@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { UserIcon, ShoppingBagIcon, CalendarIcon, MapPinIcon, CreditCardIcon, LogOutIcon, ShieldIcon } from 'lucide-react';
 import { apiUrl } from '../../utils/api';
 
@@ -20,10 +20,29 @@ interface Booking {
   };
 }
 
+interface CustomerOrder {
+  _id: string;
+  orderItems: { _id?: string; name: string; price: number; quantity: number }[];
+  itemsPrice: number;
+  taxPrice: number;
+  shippingPrice: number;
+  totalPrice: number;
+  paymentMethod: string;
+  isPaid: boolean;
+  status: string;
+  createdAt: string;
+}
+
+const formatPrice = (amount: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
+
 const UserProfile = () => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('bookings');
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState('');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') === 'orders' ? 'orders' : 'bookings');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -33,6 +52,7 @@ const UserProfile = () => {
       return;
     }
     fetchBookings();
+    fetchOrders();
   }, [navigate]);
 
   const fetchBookings = async () => {
@@ -55,6 +75,27 @@ const UserProfile = () => {
     }
   };
 
+  const fetchOrders = async () => {
+    setOrdersLoading(true);
+    setOrdersError('');
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) throw new Error('Please sign in again to view your orders.');
+      const response = await fetch(apiUrl('/api/orders/mine'), {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (response.status === 401) throw new Error('Please sign in again to view your orders.');
+      if (!response.ok) throw new Error('Could not load your orders. Please try again.');
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error('Could not load your orders. Please try again.');
+      setOrders(data);
+    } catch (error) {
+      setOrdersError(error instanceof Error ? error.message : 'Could not load your orders.');
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -63,7 +104,7 @@ const UserProfile = () => {
 
   const user = JSON.parse(localStorage.getItem('user') || '{}');
 
-  if (loading) {
+  if (loading && activeTab === 'bookings') {
     return (
       <div className="min-h-screen bg-luxury-black flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-2 border-luxury-gold border-t-transparent"></div>
@@ -216,18 +257,61 @@ const UserProfile = () => {
 
         {activeTab === 'orders' && (
           <div className="space-y-6">
-            <h2 className="text-2xl font-luxury font-bold text-luxury-gold mb-6">My Orders</h2>
-            <div className="bg-luxury-black-light rounded-xl p-12 text-center border-2 border-luxury-gold/20">
-              <ShoppingBagIcon className="h-16 w-16 text-luxury-gold/50 mx-auto mb-4" />
-              <h3 className="text-xl font-medium text-luxury-cream mb-2">No orders yet</h3>
-              <p className="text-luxury-cream/70 mb-6">Start shopping to see your orders here</p>
-              <button
-                onClick={() => navigate('/products')}
-                className="bg-luxury-gold text-luxury-black px-8 py-3 rounded-lg font-medium hover:bg-luxury-gold-light transition-colors duration-300"
-              >
-                Shop Now
-              </button>
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-2xl font-luxury font-bold text-luxury-gold">My Orders</h2>
+              <button onClick={fetchOrders} disabled={ordersLoading} className="text-sm text-luxury-gold hover:underline disabled:opacity-50">Refresh</button>
             </div>
+            {ordersLoading ? (
+              <p role="status" className="text-luxury-cream/70 py-8 text-center">Loading your orders…</p>
+            ) : ordersError ? (
+              <div role="alert" className="bg-luxury-black-light rounded-xl p-6 border border-luxury-gold/20">
+                <p className="text-red-400">{ordersError}</p>
+                <button onClick={fetchOrders} className="text-luxury-gold mt-3 underline">Try Again</button>
+              </div>
+            ) : orders.length === 0 ? (
+              <div className="bg-luxury-black-light rounded-xl p-12 text-center border-2 border-luxury-gold/20">
+                <ShoppingBagIcon className="h-16 w-16 text-luxury-gold/50 mx-auto mb-4" />
+                <h3 className="text-xl font-medium text-luxury-cream mb-2">No orders yet</h3>
+                <p className="text-luxury-cream/70 mb-6">Start shopping to see your orders here</p>
+                <button onClick={() => navigate('/products')} className="bg-luxury-gold text-luxury-black px-8 py-3 rounded-lg font-medium hover:bg-luxury-gold-light">Shop Now</button>
+              </div>
+            ) : (
+              <div className="grid gap-6">
+                {orders.map(order => (
+                  <article key={order._id} className="bg-luxury-black-light rounded-xl p-5 sm:p-6 border border-luxury-gold/20 text-luxury-cream">
+                    <div className="flex flex-wrap justify-between items-start gap-3 mb-4">
+                      <div className="min-w-0">
+                        <p className="text-xs text-luxury-cream/70">Order ID</p>
+                        <h3 className="text-sm font-semibold break-all text-luxury-gold">{order._id}</h3>
+                        <p className="text-sm text-luxury-cream/70 mt-1">{new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                      </div>
+                      <span className="rounded-full px-3 py-1 text-sm capitalize bg-luxury-gold/15 text-luxury-gold">{order.status || 'processing'}</span>
+                    </div>
+                    <ul className="divide-y divide-luxury-gold/20 border-y border-luxury-gold/20">
+                      {order.orderItems.map((item, i) => (
+                        <li key={item._id || i} className="flex justify-between gap-4 py-3 text-sm">
+                          <div className="min-w-0">
+                            <p className="font-medium break-words">{item.name}</p>
+                            <p className="text-luxury-cream/70">Qty: {item.quantity} × {formatPrice(item.price)}</p>
+                          </div>
+                          <span className="shrink-0">{formatPrice(item.price * item.quantity)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-4 flex flex-wrap justify-between items-end gap-3">
+                      <div className="text-sm">
+                        <p className="text-luxury-cream/70">{order.paymentMethod} · {order.isPaid ? 'Paid' : 'Unpaid'}</p>
+                        <p className="text-luxury-cream/70">Shipping: {formatPrice(order.shippingPrice)} · Tax: {formatPrice(order.taxPrice)}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-luxury-cream/70">Order total</p>
+                        <p className="font-semibold text-lg text-luxury-gold">{formatPrice(order.totalPrice)}</p>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -262,7 +346,7 @@ const UserProfile = () => {
                     <div className="w-16 h-16 bg-luxury-gold/20 rounded-full flex items-center justify-center mx-auto mb-3">
                       <ShoppingBagIcon className="h-8 w-8 text-luxury-gold" />
                     </div>
-                    <p className="text-2xl font-bold text-luxury-cream">0</p>
+                    <p className="text-2xl font-bold text-luxury-cream">{ordersLoading || ordersError ? "—" : orders.length}</p>
                     <p className="text-sm text-luxury-cream/70">Orders</p>
                   </div>
                   <div className="text-center">
@@ -276,8 +360,8 @@ const UserProfile = () => {
                     <div className="w-16 h-16 bg-luxury-gold/20 rounded-full flex items-center justify-center mx-auto mb-3">
                       <CreditCardIcon className="h-8 w-8 text-luxury-gold" />
                     </div>
-                    <p className="text-2xl font-bold text-luxury-cream">₹0</p>
-                    <p className="text-sm text-luxury-cream/70">Spent</p>
+                    <p className="text-2xl font-bold text-luxury-cream">{ordersLoading || ordersError ? "—" : formatPrice(orders.filter(order => order.isPaid).reduce((sum, order) => sum + order.totalPrice, 0))}</p>
+                    <p className="text-sm text-luxury-cream/70">Paid total</p>
                   </div>
                 </div>
               </div>

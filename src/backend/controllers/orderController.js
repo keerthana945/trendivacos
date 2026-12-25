@@ -66,6 +66,23 @@ const createOrder = async (req, res) => {
   }
 };
 
+// @desc    Get orders for the authenticated customer only
+// @route   GET /api/orders/mine
+// @access  Private
+const getMyOrders = async (req, res) => {
+  try {
+    if (!req.user) return res.status(401).json({ message: 'Please sign in again.' });
+    const orders = await Order.find({ user: req.user._id })
+      .select('orderItems itemsPrice taxPrice shippingPrice totalPrice paymentMethod isPaid status createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json(orders);
+  } catch (error) {
+    console.error('Customer order history failed:', error.name);
+    return res.status(500).json({ message: 'Could not load your orders. Please try again.' });
+  }
+};
+
 // @desc    Get all orders
 // @route   GET /api/orders
 // @access  Private/Admin
@@ -136,4 +153,4 @@ const deleteOrder = async (req, res) => {
   }
 };
 
-export { createOrder, getOrders, getOrderById, updateOrderStatus, deleteOrder };
+export { createOrder, getMyOrders, getOrders, getOrderById, updateOrderStatus, deleteOrder };
