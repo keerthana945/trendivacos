@@ -1,10 +1,26 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../frontend/context/AuthContext';
 import { CheckIcon } from 'lucide-react';
 import { validateGmail, validateName, validatePhone, validateAddress, validateCity, validateState, validateZipCode, validateForm, hasFormErrors } from '../utils/validation';
 import { apiUrl, productImageUrl, productImageError } from '../utils/api';
+
+type PlacedOrder = {
+  _id: string;
+  orderItems: { _id?: string; name: string; price: number; quantity: number }[];
+  itemsPrice: number;
+  shippingPrice: number;
+  taxPrice: number;
+  totalPrice: number;
+  paymentMethod: string;
+  status: string;
+  createdAt?: string;
+};
+
+const formatPrice = (amount: number) => new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', minimumFractionDigits: 2
+}).format(amount);
 
 const Checkout = () => {
   const {
@@ -16,10 +32,9 @@ const Checkout = () => {
   const { user } = useAuth();
 
   const [step, setStep] = useState(1);
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null);
   const [placingOrder, setPlacingOrder] = useState(false);
   const [orderError, setOrderError] = useState('');
-  const navigate = useNavigate();
   const [shippingInfo, setShippingInfo] = useState({
     firstName: '',
     lastName: '',
@@ -170,11 +185,10 @@ const Checkout = () => {
       });
 
       if (response.ok) {
-        setOrderPlaced(true);
+        const savedOrder: PlacedOrder = await response.json();
+        setPlacedOrder(savedOrder);
         clearCart();
-        setTimeout(() => {
-          navigate('/');
-        }, 5000);
+        window.scrollTo(0, 0);
       } else {
         const data = await response.json();
         setOrderError(data.message || 'Failed to place order. Please try again.');
@@ -192,7 +206,7 @@ const Checkout = () => {
   const total = subtotal + shipping + tax;
 
   // Check if cart is empty
-  if (!orderPlaced && cartItems.length === 0) {
+  if (!placedOrder && cartItems.length === 0) {
     return (
       <div className="bg-luxury-black min-h-screen py-12 text-luxury-cream">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -206,7 +220,7 @@ const Checkout = () => {
     );
   }
 
-  if (orderPlaced) {
+  if (placedOrder) {
     return (
       <div className="bg-luxury-black min-h-screen py-12 text-luxury-cream">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -220,11 +234,46 @@ const Checkout = () => {
             <p className="text-luxury-cream/70 mb-6">
               Your demo order has been placed successfully. No online payment was collected.
             </p>
-            <p className="text-luxury-cream/70 mb-8">
-              You will be redirected to the homepage in a few seconds...
-            </p>
-            <Link to="/" className="bg-luxury-gold text-luxury-black px-6 py-3 rounded-md hover:bg-luxury-gold-light font-semibold transition-all duration-300 hover:scale-105">
-              Return to Home
+            <section className="text-left border border-luxury-gold/30 rounded-lg p-4 sm:p-6 mb-8">
+              <h3 className="text-xl font-semibold text-luxury-cream mb-4">Order Summary</h3>
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-5">
+                <div>
+                  <dt className="text-luxury-silver">Order ID</dt>
+                  <dd className="font-medium break-all">{placedOrder._id}</dd>
+                </div>
+                <div>
+                  <dt className="text-luxury-silver">Order status</dt>
+                  <dd className="font-medium capitalize">{placedOrder.status || 'processing'}</dd>
+                </div>
+                <div>
+                  <dt className="text-luxury-silver">Payment</dt>
+                  <dd className="font-medium">{placedOrder.paymentMethod}</dd>
+                </div>
+                {placedOrder.createdAt && <div>
+                  <dt className="text-luxury-silver">Order date</dt>
+                  <dd className="font-medium">{new Date(placedOrder.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</dd>
+                </div>}
+              </dl>
+              <ul className="divide-y divide-luxury-gold/20 border-y border-luxury-gold/20">
+                {placedOrder.orderItems.map((item, index) => (
+                  <li key={item._id || index} className="flex items-start justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <p className="font-medium break-words">{item.name}</p>
+                      <p className="text-sm text-luxury-silver">Qty: {item.quantity} × {formatPrice(item.price)}</p>
+                    </div>
+                    <p className="shrink-0 font-medium">{formatPrice(item.price * item.quantity)}</p>
+                  </li>
+                ))}
+              </ul>
+              <dl className="space-y-3 mt-5 text-sm">
+                <div className="flex justify-between gap-4"><dt className="text-luxury-silver">Subtotal</dt><dd>{formatPrice(placedOrder.itemsPrice)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-luxury-silver">Shipping</dt><dd>{formatPrice(placedOrder.shippingPrice)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-luxury-silver">Tax</dt><dd>{formatPrice(placedOrder.taxPrice)}</dd></div>
+                <div className="flex justify-between gap-4 border-t border-luxury-gold/30 pt-4 text-lg font-semibold"><dt>Order total</dt><dd>{formatPrice(placedOrder.totalPrice)}</dd></div>
+              </dl>
+            </section>
+            <Link to="/products" className="inline-block bg-luxury-gold text-luxury-black px-6 py-3 rounded-md hover:bg-luxury-gold-light font-semibold transition-all duration-300 hover:scale-105">
+              Continue Shopping
             </Link>
           </div>
         </div>
