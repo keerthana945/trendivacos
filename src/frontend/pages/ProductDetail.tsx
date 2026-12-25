@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ShoppingCartIcon, HeartIcon, StarIcon, ArrowLeftIcon } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
-import { apiUrl } from '../../utils/api';
+import { apiUrl, productImages, missingProductImage, productImageError } from '../../utils/api';
 
 interface Product {
   _id: string;
@@ -44,7 +44,9 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId }) => {
         if (response.ok) {
           const data = await response.json();
           console.log('Fetched product data:', data);
-          setProduct(data);
+          const images = productImages(data.images);
+          setSelectedImage(0);
+          setProduct({ ...data, images: images.length ? images : [missingProductImage] });
         } else {
           console.error('Failed to fetch product, status:', response.status);
         }
@@ -116,9 +118,9 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId }) => {
           <div className="space-y-4">
             <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
               <img
-                src={product.images[selectedImage] || 'https://via.placeholder.com/400x400?text=No+Image'}
+                src={product.images[selectedImage] || missingProductImage}
                 alt={product.name}
-                onError={(e) => { e.currentTarget.src = 'https://via.placeholder.com/400x400?text=No+Image'; }}
+                onError={productImageError}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -132,7 +134,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ productId }) => {
                       selectedImage === index ? 'border-pink-500' : 'border-gray-300'
                     }`}
                   >
-                    <img src={image} alt={`${product.name} ${index + 1}`} onError={(e) => { e.currentTarget.src = 'https://via.placeholder.com/64x64?text=No+Image'; }} className="w-full h-full object-cover" />
+                    <img src={image} alt={`${product.name} ${index + 1}`} onError={productImageError} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import ProductDetail from './ProductDetail';
 import { SearchIcon, FilterIcon, XIcon, X } from 'lucide-react';
-import { apiUrl } from '../../utils/api';
+import { apiUrl, productImages, missingProductImage } from '../../utils/api';
 
 interface Product {
   id: string;
@@ -35,12 +35,18 @@ const Products = () => {
     const fetchProducts = async () => {
       try {
         const response = await fetch(apiUrl('/api/products'));
+        if (!response.ok) throw new Error('Unable to load products');
         const data = await response.json();
-        const formattedProducts: Product[] = data.products.map((p: any) => ({
+        const remaining = await Promise.all(Array.from({length: Math.max(0, data.pages - 1)}, async (_, index) => {
+          const next = await fetch(apiUrl(`/api/products?page=${index + 2}`));
+          if (!next.ok) throw new Error('Unable to load product page');
+          return (await next.json()).products;
+        }));
+        const formattedProducts: Product[] = [...data.products, ...remaining.flat()].map((p: any) => ({
           id: p._id,
           name: p.name,
           price: Number(p.price),
-          image: p.images[0] || 'https://via.placeholder.com/400x400?text=No+Image',
+          image: productImages(p.images)[0] || missingProductImage,
           rating: Number(p.rating),
           category: p.category,
           isNew: p.isNew,

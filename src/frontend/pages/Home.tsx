@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRightIcon, StarIcon, CrownIcon } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { apiUrl } from '../../utils/api';
+import { apiUrl, productImages, missingProductImage, productImageUrl, productImageError } from '../../utils/api';
 
 const Home = () => {
   const { addToCart } = useCart();
@@ -21,7 +21,7 @@ const Home = () => {
             id: p._id,
             name: p.name,
             price: Number(p.price),
-            image: p.images[0] || 'https://via.placeholder.com/400x400?text=No+Image',
+            image: productImages(p.images)[0] || missingProductImage,
             rating: Number(p.rating),
             category: p.category,
           }));
@@ -291,7 +291,7 @@ const Home = () => {
               >
                 <div className="relative">
                   <img
-                    src={product.image}
+                    src={productImageUrl(product.image)} onError={productImageError}
                     alt={product.name}
                     className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
                   />

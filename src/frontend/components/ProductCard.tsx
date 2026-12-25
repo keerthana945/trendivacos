@@ -1,4 +1,5 @@
 import React from 'react';
+import { productImageUrl, productImageError } from '../../utils/api';
 import { ShoppingCartIcon, HeartIcon, StarIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
@@ -34,7 +35,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
       id,
       name,
       price,
-      image,
+      image: productImageUrl(image),
       quantity: 1
     });
   };
@@ -50,7 +51,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   return <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition-shadow duration-300 cursor-pointer" onClick={handleCardClick}>
       <div className="relative">
-        <img src={image} alt={name} className="w-full h-64 object-cover" />
+        <img src={productImageUrl(image)} onError={productImageError} alt={name} className="w-full h-64 object-cover" />
         <div className="absolute top-0 left-0 right-0 p-4 flex justify-between">
           <div>
             {isNew && <span className="bg-pink-600 text-white text-xs px-2 py-1 rounded-md">

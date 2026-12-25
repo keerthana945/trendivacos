@@ -1,4 +1,5 @@
 import React from 'react';
+import { productImageUrl, productImageError } from '../utils/api';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { PlusIcon, MinusIcon, TrashIcon } from 'lucide-react';
@@ -41,7 +42,7 @@ const Cart = () => {
               <ul className="divide-y divide-gray-600">
                 {cartItems.map(item => <li key={item.id} className="p-6 flex flex-col sm:flex-row">
                     <div className="flex-shrink-0 w-24 h-24 mb-4 sm:mb-0">
-                      <img src={item.image} alt={item.name} className="w-full h-full object-cover rounded-md" />
+                      <img src={productImageUrl(item.image)} onError={productImageError} alt={item.name} className="w-full h-full object-cover rounded-md" />
                     </div>
                     <div className="flex-1 ml-0 sm:ml-6 flex flex-col justify-between">
                       <div className="flex justify-between mb-4">

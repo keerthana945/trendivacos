@@ -4,7 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../frontend/context/AuthContext';
 import { CheckIcon } from 'lucide-react';
 import { validateGmail, validateName, validatePhone, validateAddress, validateCity, validateState, validateZipCode, validateCardNumber, validateExpiryDate, validateCVV, validateForm, hasFormErrors } from '../utils/validation';
-import { apiUrl } from '../utils/api';
+import { apiUrl, productImageUrl, productImageError } from '../utils/api';
 
 const Checkout = () => {
   const {
@@ -640,7 +640,7 @@ const Checkout = () => {
                         {cartItems.map(item => (
                           <li key={item.id} className="p-4 flex items-center">
                             <div className="flex-shrink-0 w-16 h-16">
-                              <img src={item.image} alt={item.name} className="w-full h-full object-cover rounded-md" />
+                              <img src={productImageUrl(item.image)} onError={productImageError} alt={item.name} className="w-full h-full object-cover rounded-md" />
                             </div>
                             <div className="ml-4 flex-1">
                               <div className="flex justify-between">
@@ -676,7 +676,7 @@ const Checkout = () => {
                   {cartItems.map(item => (
                     <li key={item.id} className="py-4 flex items-center">
                       <div className="flex-shrink-0 w-10 h-10">
-                        <img src={item.image} alt={item.name} className="w-full h-full object-cover rounded-md" />
+                        <img src={productImageUrl(item.image)} onError={productImageError} alt={item.name} className="w-full h-full object-cover rounded-md" />
                       </div>
                       <div className="ml-3 flex-1">
                         <div className="flex justify-between">
