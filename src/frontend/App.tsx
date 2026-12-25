@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -29,7 +29,7 @@ export function App() {
     <AuthProvider>
       <CartProvider>
         <WishlistProvider>
-          <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <HashRouter>
             <div className="flex flex-col min-h-screen">
               <Navbar />
               <main className="flex-grow">
@@ -57,7 +57,7 @@ export function App() {
               </main>
               <Footer />
             </div>
-          </BrowserRouter>
+          </HashRouter>
         </WishlistProvider>
       </CartProvider>
     </AuthProvider>
